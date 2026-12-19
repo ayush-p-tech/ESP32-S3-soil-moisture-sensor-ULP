@@ -1,0 +1,120 @@
+menu "Soil ULP Config"
+
+    choice DEMO_MODE
+        prompt "Demo mode"
+        default MODE_ULP
+        help
+            Build the same project three ways to compare power use.
+
+        config MODE_ULP
+            bool "ULP: main CPU deep-sleeps, ULP reads the soil sensor's analog output"
+        config MODE_TIMER
+            bool "Baseline: deep sleep, main CPU wakes on a timer to read the sensor"
+        config MODE_ACTIVE
+            bool "Baseline: main CPU never sleeps and polls in a loop"
+    endchoice
+
+    config CHECK_PERIOD_S
+        int "Seconds between moisture readings"
+        default 10
+        range 1 3600
+
+    config SOIL_ADC_GPIO
+        int "GPIO wired to the module's AO (analog out) pin"
+        default 4
+        range 1 10
+        help
+            Must be an ADC1 pin: GPIO1 to GPIO10 on the ESP32-S3.
+
+    config SOIL_POWER_GPIO
+        int "GPIO that powers the soil module (switched on only while sampling)"
+        default 5
+        range 0 21
+        help
+            Must be an RTC-capable pin (GPIO0 to GPIO21) so the ULP can drive
+            it. Switching the supply off between readings stops the probe
+            corroding and saves the module's LED current.
+
+    config SOIL_SETTLE_MS
+        int "Milliseconds to wait after powering the module before reading"
+        default 50
+        range 5 500
+
+    config SOIL_RAW_DRY
+        int "Raw ADC reading at 0% moisture (probe in dry air / bone-dry soil)"
+        default 3000
+        range 0 4095
+
+    config SOIL_RAW_WET
+        int "Raw ADC reading at 100% moisture (probe in a glass of water)"
+        default 1300
+        range 0 4095
+        help
+            Calibrate these two values. Typical LM393 modules read HIGH when
+            dry and LOW when wet; if yours is the other way round, simply
+            swap the two numbers.
+
+    config DRY_PCT
+        int "Notify when moisture falls to or below (%)"
+        default 30
+        range 0 99
+
+    config WET_PCT
+        int "Re-arm when moisture rises to or above (%)"
+        default 40
+        range 1 100
+        help
+            Hysteresis. Must be higher than the dry threshold, otherwise soil
+            hovering around the threshold would wake the CPU on every reading.
+
+    config DRY_SAMPLES
+        int "Consecutive dry readings before notifying"
+        default 3
+        range 1 20
+
+    config NOTIFY_WET
+        bool "Also notify when the soil is wet again (after watering)"
+        default y
+
+    config HEARTBEAT_MIN
+        int "Minutes between periodic readings published to MQTT (0 = off)"
+        default 60
+        range 0 1440
+
+    config ANNOUNCE_ON_BOOT
+        bool "Publish MQTT discovery + first reading after a cold boot"
+        default y
+
+    config WIFI_SSID
+        string "Wi-Fi SSID"
+        default "your_ssid"
+
+    config WIFI_PASSWORD
+        string "Wi-Fi password"
+        default "your_password"
+
+    config MQTT_BROKER_URI
+        string "MQTT broker URI"
+        default "mqtt://192.168.0.10:1883"
+
+    config MQTT_USERNAME
+        string "MQTT username (empty for none)"
+        default ""
+
+    config MQTT_PASSWORD
+        string "MQTT password"
+        default ""
+
+    config DEVICE_ID
+        string "Device ID (also the MQTT topic prefix)"
+        default "soil_ulp"
+
+    config DEVICE_NAME
+        string "Device name shown in Home Assistant"
+        default "Soil Moisture Sensor"
+
+    config DISCOVERY_PREFIX
+        string "Home Assistant MQTT discovery prefix"
+        default "homeassistant"
+
+endmenu
